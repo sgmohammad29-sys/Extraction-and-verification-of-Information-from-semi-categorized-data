@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Information Extraction & Verification</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4.0.2/dist/tesseract.min.js"></script>
+  <style>
+    body, html {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    .page {
+      display: none;
+      min-height: 100%;
+      background-size: cover;
+      background-position: center;
+      padding: 20px;
+      box-sizing: border-box;
+      color: #fff;
+    }
+
+    .login-page {
+      background-image: url('https://media.gettyimages.com/id/1629218155/video/ai-chat-office.jpg?s=640x640&k=20&c=EkcPJI9xUP_SmEcGwKt-1zMvGGXvEP6eWFol7njEIwk=');
+    }
+
+    .home-page {
+      background-image: url('https://media.gettyimages.com/id/1629218155/video/ai-chat-office.jpg?s=640x640&k=20&c=EkcPJI9xUP_SmEcGwKt-1zMvGGXvEP6eWFol7njEIwk=');
+    }
+
+    .container {
+      background: rgba(0, 0, 0, 0.75);
+      padding: 30px;
+      max-width: 800px;
+      margin: auto;
+      border-radius: 10px;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #f1c40f;
+      font-size: 22px;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      border-radius: 6px;
+      border: none;
+      font-size: 16px;
+    }
+
+    button {
+      padding: 10px 20px;
+      background-color: #f39c12;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    button:hover {
+      background-color: #d35400;
+    }
+
+    .output div, .summary div {
+      margin-top: 10px;
+      padding: 10px;
+      background: #ecf0f1;
+      color: #333;
+      border-left: 4px solid #2980b9;
+    }
+
+    .verified { color: green; font-weight: bold; }
+    .unverified { color: red; font-weight: bold; }
+
+    .clock {
+      text-align: center;
+      color: #f1f1f1;
+      font-size: 18px;
+      margin-bottom: 10px;
+    }
+
+    .file-input { color: #fff; }
+
+    .create-account {
+      color: #fff;
+      margin-top: 20px;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .hidden { display: none; }
+
+    footer {
+      text-align: center;
+      margin-top: 30px;
+      color: #ddd;
+      font-size: 14px;
+      border-top: 1px solid #888;
+      padding-top: 15px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- LOGIN PAGE -->
+<div class="page login-page" id="loginPage">
+  <div class="container">
+    <h1>INFORMATION EXTRACTION AND VERIFICATION<br>FROM SEMI-CATEGORIZED DATA</h1>
+    <input type="text" id="username" placeholder="Username" />
+    <input type="password" id="password" placeholder="Password" />
+    <button onclick="login()">Login</button>
+
+    <div class="create-account" onclick="toggleRegister()">New user? Create Account</div>
+
+    <div id="registerBox" class="hidden">
+      <input type="text" id="regName" placeholder="Full Name">
+      <input type="email" id="regEmail" placeholder="Email">
+      <input type="password" id="regPass" placeholder="Password">
+      <button onclick="register()">Register</button>
+    </div>
+  </div>
+</div>
+
+<!-- HOME PAGE -->
+<div class="page home-page" id="homePage">
+  <div class="container">
+    <h1>INFORMATION EXTRACTION AND VERIFICATION<br>FROM SEMI-CATEGORIZED DATA</h1>
+    <div class="clock" id="clockDisplay"></div>
+
+    <!-- Section 1: Semi-categorized input -->
+    <h3>1. Enter Semi-Categorized Data</h3>
+    <textarea id="inputText" rows="4" placeholder="E.g., John Smith, ABC Corp, john@email.com, +1-234-567-8901"></textarea>
+
+    <!-- Section 2: Paragraph input -->
+    <h3>2. Enter Paragraph Data</h3>
+    <textarea id="paragraphText" rows="4" placeholder="E.g., John Smith works at ABC Corp. His email is..."></textarea>
+
+    <!-- Section 3: OCR image input -->
+    <h3>3. Upload Image to Extract Text</h3>
+    <input type="file" accept="image/*" onchange="handleImage(this)" />
+    <p id="imageText" style="font-style: italic;"></p>
+
+    <button onclick="extractAndVerify()">Extract & Verify</button>
+    <button onclick="clearAll()">Clear</button>
+    <button onclick="downloadResults()">Download</button>
+
+    <div class="summary" id="summaryArea"></div>
+    <div class="output" id="outputArea"></div>
+  </div>
+  <footer>
+    <p style="color: black;">
+      Contact Us: <strong style="color: black;">Shaik Gudamcharla Mohammad</strong> | 📧 <strong style="color: black;">sgmohammad29@gmail.com</strong> | 📞 <strong style="color: black;">6301928729</strong>
+    </p>
+  </footer>
+</div>
+
+<script>
+  let users = {};
+
+  function toggleRegister() {
+    document.getElementById("registerBox").classList.toggle("hidden");
+  }
+
+  function register() {
+    const name = document.getElementById("regName").value.trim();
+    const email = document.getElementById("regEmail").value.trim();
+    const pass = document.getElementById("regPass").value.trim();
+    if (!name || !email || !pass) {
+      alert("Please fill out all fields.");
+      return;
+    }
+    users[email] = pass;
+    alert("Account created! Please log in.");
+    toggleRegister();
+  }
+
+  function login() {
+    const user = document.getElementById("username").value.trim();
+    const pass = document.getElementById("password").value.trim();
+    if (users[user] === pass || (user === "mohammad" && pass === "1234")) {
+      document.getElementById("loginPage").style.display = "none";
+      document.getElementById("homePage").style.display = "block";
+    } else {
+      alert("Invalid login.");
+    }
+  }
+
+  function extractAndVerify() {
+    const input = document.getElementById("inputText").value;
+    const paragraph = document.getElementById("paragraphText").value;
+    const combined = input + " " + paragraph;
+
+    const nameRegex = /([A-Z][a-z]+\s[A-Z][a-z]+)/g;
+    const emailRegex = /([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-z]{2,})/g;
+    const phoneRegex = /(\+?\d{1,3}[-.\s]?\d{3,}[-.\s]?\d{3,}[-.\s]?\d{4})/g;
+
+    const names = combined.match(nameRegex) || [];
+    const emails = combined.match(emailRegex) || [];
+    const phones = combined.match(phoneRegex) || [];
+
+    let category = "Uncategorized";
+    if (combined.toLowerCase().includes("inc") || combined.toLowerCase().includes("corp")) category = "Organization";
+    else if (combined.toLowerCase().includes("street") || combined.toLowerCase().includes("city")) category = "Location";
+    else if (names.length > 0) category = "Person";
+
+    document.getElementById("summaryArea").innerHTML = `
+      <div><strong>Category:</strong> ${category}</div>
+      <div><strong>Names Found:</strong> ${names.length}</div>
+      <div><strong>Emails Found:</strong> ${emails.length}</div>
+      <div><strong>Phone Numbers:</strong> ${phones.length}</div>
+    `;
+
+    let outputHTML = "";
+    names.forEach(n => outputHTML += `<div>Name: ${n}</div>`);
+    emails.forEach(e => {
+      const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+      outputHTML += `<div>Email: ${e} <span class="${valid ? 'verified' : 'unverified'}">(${valid ? 'Verified' : 'Invalid'})</span></div>`;
+    });
+    phones.forEach(p => {
+      const valid = p.replace(/\D/g, '').length >= 10;
+      outputHTML += `<div>Phone: ${p} <span class="${valid ? 'verified' : 'unverified'}">(${valid ? 'Verified' : 'Invalid'})</span></div>`;
+    });
+
+    document.getElementById("outputArea").innerHTML = outputHTML;
+  }
+
+  function clearAll() {
+    document.getElementById("inputText").value = "";
+    document.getElementById("paragraphText").value = "";
+    document.getElementById("summaryArea").innerHTML = "";
+    document.getElementById("outputArea").innerHTML = "";
+    document.getElementById("imageText").innerText = "";
+  }
+
+  function downloadResults() {
+    const content = document.getElementById("outputArea").innerText;
+    if (!content) {
+      alert("No data to download.");
+      return;
+    }
+    const blob = new Blob([content], { type: "text/plain" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "extracted_data.txt";
+    link.click();
+  }
+
+  function handleImage(input) {
+    const file = input.files[0];
+    if (!file) return;
+    document.getElementById("imageText").innerText = "Extracting text...";
+    Tesseract.recognize(file, 'eng').then(res => {
+      document.getElementById("inputText").value += "\n" + res.data.text;
+      document.getElementById("imageText").innerText = "Text extracted and added.";
+    }).catch(() => {
+      document.getElementById("imageText").innerText = "Error extracting text.";
+    });
+  }
+
+  function updateClock() {
+    const now = new Date();
+    document.getElementById("clockDisplay").innerText = "Current Time: " + now.toLocaleTimeString();
+  }
+
+  setInterval(updateClock, 1000);
+  window.onload = () => {
+    document.getElementById("loginPage").style.display = "block";
+    updateClock();
+  };
+</script>
+</body>
+</html>
